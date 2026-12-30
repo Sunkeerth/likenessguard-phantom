@@ -1,0 +1,29 @@
+# Keeps the build context small and the image free of local state / secrets.
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local databases — Postgres is used in Docker, never bundle a dev sqlite file
+*.db
+*.db-journal
+*.sqlite3
+
+# Local data dirs — these are volumes in docker-compose, not image content
+storage/
+qdrant_data/
+migrations/__pycache__/
+migrations/versions/__pycache__/
+
+tests/
+.env
+.env.*
+*.pem
+*.key
+
+.git/
+.gitignore
+README.md

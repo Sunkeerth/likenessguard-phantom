@@ -1,0 +1,124 @@
+# Full stack: web UI + API + ML worker + PostgreSQL + Redis + Qdrant
+#   cp .env.example .env   (edit secrets)
+#   docker compose up --build
+#   App      → http://localhost:8080
+#   API docs → http://localhost:8000/docs
+#
+# Updating after a code change:
+#   docker compose up --build api worker web   # rebuild just the changed images
+#   docker compose exec api alembic upgrade head   # after a model/migration change
+#
+# Adding a feature that needs a new env var: add it to .env.example + .env,
+# then reference it under the service's `environment:` below — no other file
+# needs to change. Adding a whole new service (e.g. a second worker queue):
+# copy the `worker` block, give it a new name and `command:`.
+services:
+  web:
+    build: ./frontend
+    ports: ["${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://lg:${POSTGRES_PASSWORD}@postgres:5432/likenessguard
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      USE_CELERY: "true"
+      STORAGE_DIR: /data/storage
+    ports: ["8000:8000"]
+    volumes: [storage:/data/storage]
+    secrets:
+      - signing_key
+      - source: pq_signing_key_pk
+        target: pq_signing_key.pk
+      - source: pq_signing_key_sk
+        target: pq_signing_key.sk
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+      qdrant: { condition: service_started }
+
+  worker:
+    build: ./backend
+    command: celery -A app.workers.celery_app worker -l info -Q scans -c 2
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://lg:${POSTGRES_PASSWORD}@postgres:5432/likenessguard
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      USE_CELERY: "true"
+      STORAGE_DIR: /data/storage
+    volumes: [storage:/data/storage, insightface:/home/appuser/.insightface]
+    secrets:
+      - signing_key
+      - source: pq_signing_key_pk
+        target: pq_signing_key.pk
+      - source: pq_signing_key_sk
+        target: pq_signing_key.sk
+    depends_on: [api]
+    # The api image's baked-in HEALTHCHECK curls :8000/health, which doesn't exist
+    # here (this container runs Celery, not uvicorn) — ping the worker itself instead.
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    # GPU: uncomment and set USE_GPU=true (needs nvidia-container-toolkit + onnxruntime-gpu)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  beat:
+    build: ./backend
+    command: celery -A app.workers.celery_app beat -l info
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://lg:${POSTGRES_PASSWORD}@postgres:5432/likenessguard
+      REDIS_URL: redis://redis:6379/0
+    depends_on: [redis]
+    # celery beat has no inspect/ping target of its own (only workers answer those) —
+    # the api image's HTTP healthcheck doesn't apply here either, so disable it rather
+    # than show a permanently-red status that doesn't mean anything.
+    healthcheck:
+      disable: true
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: likenessguard
+    ports: ["5432:5432"]  # dev-only: lets a local GUI (DBeaver/pgAdmin) connect from the host
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lg -d likenessguard"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]  # dev-only: lets a local GUI (RedisInsight) connect from the host
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    # dev-only: host 6343/6344 (not 6333/6334 — already taken by an unrelated local qdrant container)
+    ports: ["6343:6333", "6344:6334"]  # 6343 = REST + built-in web dashboard, 6344 = gRPC
+    volumes: [qdrant:/qdrant/storage]
+
+volumes: { pgdata: {}, qdrant: {}, storage: {}, insightface: {} }
+
+# Ed25519 key that signs ownership certificates (setup_socialai.py creates keys/signing_key.pem)
+secrets:
+  signing_key:
+    file: ./keys/signing_key.pem
+  # ML-DSA-65 (FIPS 204 / post-quantum) keypair — hybrid-signs certificates alongside
+  # Ed25519 (see backend/app/services/pq_signing.py). Generated once into ./keys/.
+  pq_signing_key_pk:
+    file: ./keys/pq_signing_key.pk
+  pq_signing_key_sk:
+    file: ./keys/pq_signing_key.sk

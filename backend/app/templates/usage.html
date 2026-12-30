@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }} · Permission request</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🛡️</text></svg>">
+  <style>
+    :root { --bg:#f6f7f9; --card:#fff; --ink:#15181d; --muted:#5d6570; --line:#e3e6ea;
+            --block:#c62828; --allow:#2e7d32; --accent:#1f4fd1; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#0f1115; --card:#181b21; --ink:#e9ecf1; --muted:#9aa3ad; --line:#2a2f37; }
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+    .brand { font-weight:700; letter-spacing:.02em; color:var(--muted); font-size:13px; text-transform:uppercase; }
+    h1 { font-size:22px; margin:6px 0 16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+    img { width:100%; border-radius:8px; display:block; }
+    dl { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:12px 0 0; font-size:14px; }
+    dt { color:var(--muted); } dd { margin:0; word-break:break-word; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    button { width:100%; padding:12px; border:0; border-radius:10px; color:#fff; font:600 16px system-ui; cursor:pointer; }
+    .allow { background:var(--allow); } .block { background:var(--block); }
+    textarea { width:100%; min-height:60px; padding:10px; border:1px solid var(--line); border-radius:8px; background:transparent; color:inherit; font:inherit; }
+    .error { background:#fdecea; color:#8a1c1c; padding:10px 12px; border-radius:8px; margin-bottom:12px; }
+    .muted { color:var(--muted); font-size:14px; } .status { font-weight:700; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">{{ app_name }}</div>
+  <h1>{{ req.uploader_handle }} wants to post your content</h1>
+
+  <div class="card">
+    {% if req.comparison_path %}
+    <img src="/usage/{{ token }}/comparison" alt="Your original, their upload, and the changed regions in red">
+    <p class="muted">Left: your original · Middle: their upload (changes boxed) · Right: what changed</p>
+    {% endif %}
+    <dl>
+      <dt>Your content</dt><dd>{{ req.original.title }}</dd>
+      <dt>Platform</dt><dd>{{ req.platform|capitalize }}</dd>
+      <dt>Their use</dt><dd>{{ req.intended_use }}</dd>
+      <dt>Changes</dt><dd>{% if req.is_modified %}Modified — {{ "%.0f"|format(req.modified_ratio * 100) }}% of the frame changed (possible AI edits){% elif req.is_modified == false %}No significant changes{% else %}Not measured{% endif %}</dd>
+      <dt>Found by</dt><dd>{{ req.detected_by }}</dd>
+    </dl>
+  </div>
+
+  {% if status == "pending" %}
+  <form class="card" method="post">
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <p><strong>Their upload is on hold until you decide.</strong></p>
+    <label class="muted">Note (optional)<textarea name="note" maxlength="2000"></textarea></label>
+    <div class="row">
+      <button class="allow" name="decision" value="allow" type="submit">Allow</button>
+      <button class="block" name="decision" value="block" type="submit">Block</button>
+    </div>
+    <p class="muted">If you don't answer before the deadline, the upload stays blocked.</p>
+  </form>
+  {% elif status == "approved" %}
+  <div class="card"><p class="status" style="color:var(--allow)">You allowed this. Their upload can go live.</p></div>
+  {% elif status == "denied" %}
+  <div class="card"><p class="status" style="color:var(--block)">You blocked this. Their upload will not be published.</p></div>
+  {% else %}
+  <div class="card"><p class="status">This request expired, so the upload stayed blocked.</p></div>
+  {% endif %}
+</main>
+</body>
+</html>

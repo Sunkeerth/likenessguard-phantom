@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ app_name }} · Control panel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🛡️</text></svg>">
+<style>
+  /* Layout: one column of panels — status strip, numbers, next steps, file check, links */
+  :root { --bg:#f3f5f8; --panel:#ffffff; --ink:#15202b; --muted:#5b6876; --line:#dde3ea;
+          --accent:#2457d6; --ok:#1f7a45; --okbg:#e3f3e9; --warn:#9a5b00; --warnbg:#fff1d6;
+          --bad:#b3261e; --badbg:#fde7e6; --code:#eef1f6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0e1318; --panel:#161d25; --ink:#e6edf3; --muted:#9aa7b4; --line:#26313c;
+            --accent:#7aa2ff; --ok:#6fd39a; --okbg:#12301f; --warn:#f0b75a; --warnbg:#33260d;
+            --bad:#ff8a80; --badbg:#3a1614; --code:#1d2631; color-scheme: dark; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:16px; }
+  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+  h1 { margin:0; font-size:24px; letter-spacing:-.01em; }
+  h2 { margin:0 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px;
+          background:var(--okbg); color:var(--ok); font-size:13px; font-weight:600; }
+  .pill::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .btns { display:flex; flex-wrap:wrap; gap:10px; }
+  .btn { display:inline-block; padding:10px 16px; border-radius:8px; border:1px solid var(--line);
+         color:var(--ink); text-decoration:none; font-weight:600; background:var(--panel); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .checks { display:grid; gap:8px; }
+  .check { display:grid; grid-template-columns:22px 180px 1fr; gap:10px; align-items:start; }
+  .dot { width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:700; }
+  .dot.ok { background:var(--okbg); color:var(--ok); } .dot.no { background:var(--warnbg); color:var(--warn); }
+  .check span:last-child { color:var(--muted); }
+  .nums { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px; }
+  .num { border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .num b { display:block; font-size:26px; font-variant-numeric:tabular-nums; }
+  .num small { color:var(--muted); }
+  .num.alert { border-color:var(--warn); background:var(--warnbg); }
+  ol.steps { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  ol.steps li { display:grid; grid-template-columns:26px 1fr; gap:10px; padding:10px; border-radius:8px; }
+  ol.steps li.current { background:var(--code); }
+  .tick { width:26px; height:26px; border-radius:50%; border:2px solid var(--line); display:grid; place-items:center; font-weight:700; }
+  .done .tick { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .done .t { color:var(--muted); text-decoration:line-through; }
+  .current .tick { border-color:var(--accent); color:var(--accent); }
+  .how { color:var(--muted); font-size:13px; } code { background:var(--code); padding:1px 5px; border-radius:4px; font-size:13px; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:16px; display:grid; gap:10px; }
+  #result { display:none; border-radius:8px; padding:12px; }
+  #result.yes { display:block; background:var(--okbg); color:var(--ok); }
+  #result.no { display:block; background:var(--code); color:var(--ink); }
+  #result.err { display:block; background:var(--badbg); color:var(--bad); }
+  #result dl { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:8px 0 0; color:var(--ink); }
+  #result dt { color:var(--muted); } #result dd { margin:0; word-break:break-word; }
+  @media (max-width:560px) { .check { grid-template-columns:22px 1fr; } .check span:last-child { grid-column:2; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>{{ app_name }}</h1>
+      <div class="how">Local control panel · {{ environment }} · {{ base_url }}</div>
+    </div>
+    <span class="pill">Server running</span>
+  </header>
+
+  <section class="panel">
+    <div class="btns">
+      <a class="btn primary" href="/docs">Open API docs</a>
+      <a class="btn" href="/redoc">Read-only API reference</a>
+      <a class="btn" href="/health">Health check</a>
+      <a class="btn" href="/.well-known/likenessguard-signing-key.pem">Public signing key</a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Next steps</h2>
+    <ol class="steps">
+      {% for s in steps %}
+      <li class="{{ 'done' if s.done }} {{ 'current' if s.current }}">
+        <span class="tick">{{ '✓' if s.done else loop.index }}</span>
+        <div><div class="t"><strong>{{ s.text }}</strong></div><div class="how">{{ s.how }}</div></div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>What's in your system</h2>
+    <div class="nums">
+      <div class="num"><b>{{ c.protected }}</b><small>protected photos/videos</small></div>
+      <div class="num {{ 'alert' if c.usage_pending }}"><b>{{ c.usage_pending }}</b><small>upload requests waiting for you</small></div>
+      <div class="num"><b>{{ c.usage_total }}</b><small>upload requests in total</small></div>
+      <div class="num {{ 'alert' if c.cases_review }}"><b>{{ c.cases_review }}</b><small>face matches to review</small></div>
+      <div class="num {{ 'alert' if c.cases_owner }}"><b>{{ c.cases_owner }}</b><small>cases waiting for Allow/Block</small></div>
+      <div class="num"><b>{{ c.faces }}</b><small>enrolled face photos</small></div>
+      <div class="num"><b>{{ c.api_clients }}</b><small>platform / AI-app keys</small></div>
+      <div class="num"><b>{{ c.users }}</b><small>user accounts</small></div>
+    </div>
+    {% if c.usage_pending or c.cases_owner %}
+    <p class="how">Allow/Block links are printed in the <strong>run_api</strong> terminal (lines starting <code>EMAIL (SMTP not configured)</code>), or use <code>GET /api/v1/usage-requests</code> in the docs.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Check a file</h2>
+    <form id="verify" class="drop">
+      <label for="vfile">Choose any photo or video. The panel tells you whether it's protected, and by whom.</label>
+      <input id="vfile" name="file" type="file" accept="image/*,video/*" required>
+      <div class="btns"><button class="btn primary" type="submit">Check file</button></div>
+    </form>
+    <div id="result" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <h2>System check</h2>
+    <div class="checks">
+      {% for k in checks %}
+      <div class="check"><span class="dot {{ 'ok' if k.ok else 'no' }}">{{ '✓' if k.ok else '!' }}</span>
+        <strong>{{ k.name }}</strong><span>{{ k.detail }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+<script>
+  const form = document.getElementById("verify"), out = document.getElementById("result");
+  const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = document.getElementById("vfile").files[0];
+    if (!f) return;
+    out.className = "no"; out.textContent = "Checking " + f.name + " …";
+    const fd = new FormData(); fd.append("file", f);
+    try {
+      const r = await fetch("/api/v1/verify", { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || r.statusText);
+      if (!j.protected) { out.className = "no"; out.innerHTML = "<strong>Not protected.</strong> No protected content found in " + esc(f.name) + "."; return; }
+      const m = j.certificate.manifest;
+      out.className = "yes";
+      out.innerHTML = "<strong>Protected content.</strong> Re-use or AI edits need the owner's consent." +
+        "<dl><dt>Title</dt><dd>" + esc(m.title) + "</dd><dt>Creator</dt><dd>" + esc(m.creator_handle) +
+        "</dd><dt>Registered</dt><dd>" + esc(m.registered_at) + "</dd><dt>Found by</dt><dd>" + esc(j.found_by) +
+        "</dd><dt>Certificate</dt><dd>" + (j.signature_valid ? "Genuine (signature valid)" : "INVALID signature") + "</dd></dl>";
+    } catch (err) {
+      out.className = "err"; out.textContent = "Couldn't check the file: " + err.message;
+    }
+  });
+</script>
+</body>
+</html>

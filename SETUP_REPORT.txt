@@ -1,0 +1,24 @@
+SocialAI / LikenessGuard setup report
+Finished: 2026-11-04 22:00  (took 12 min)
+Machine : Windows 11  Python 3.12.7  GPU=no
+
+  [          OK          ] STEP 1 - Create virtual environment 'SocialAI'
+  [          OK          ] STEP 2 - Upgrade pip / setuptools / wheel
+  [          OK          ] STEP 3 - Install backend requirements
+  [          OK          ] STEP 4 - Install InsightFace (face recognition)
+  [          OK          ] STEP 5 - Install PyTorch + diffusers (anti-AI cloak)
+  [          OK          ] STEP 6 - Download AI models
+  [          OK          ] STEP 7 - Create signing key and .env files
+  [        FAILED        ] STEP 8 - Docker images
+      fix: Start Docker Desktop, then re-run. Not needed for the local run_api start.
+  [          OK          ] STEP 9 - Run tests
+  [          OK          ] STEP 10 - Create start scripts
+
+NEXT STEPS
+  1. Create your admin user : create_admin.bat
+  2. Start the API          : run_api.bat
+  3. Open the API docs      : http://localhost:8000/docs
+  Manual use of the venv    : SocialAI\Scripts\activate   (then: cd backend)
+  Full stack in Docker      : docker compose up -d
+
+Full log: C:\Users\Sunkeerth\Desktop\Projects_2026_2027\likenessguard\setup_socialai.log

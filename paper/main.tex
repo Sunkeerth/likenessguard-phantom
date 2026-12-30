@@ -1,0 +1,1311 @@
+% =============================================================================
+%  LikenessGuard — IEEE conference-style paper (Overleaf-ready)
+%  Compile with: pdflatex -> bibtex -> pdflatex -> pdflatex   (or latexmk -pdf)
+%  Everything below compiles standalone — no external image files required.
+%  Diagrams are drawn with TikZ; demo videos are linked via scannable QR codes
+%  (see the \videoqr macro) so you only need to paste your own Google Drive
+%  links once the clips are recorded and uploaded. See README.md.
+% =============================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{qrcode}        % native QR codes, no image files needed
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{balance}
+\usepackage{eso-pic}       % stamp a fixed element on EVERY page (the corner QR)
+
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+
+% -----------------------------------------------------------------------------
+% Professional code-listing style (IBM-Carbon-ish: quiet background, clear
+% keyword/comment contrast, line numbers for citing a line in review).
+% -----------------------------------------------------------------------------
+\lstdefinestyle{lgcode}{
+  language=Python,
+  backgroundcolor=\color{gray!6},
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!55!black}\bfseries,
+  commentstyle=\color{green!35!black}\itshape,
+  stringstyle=\color{orange!65!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray!70!black},
+  numbersep=6pt,
+  frame=single,
+  rulecolor=\color{gray!45},
+  framesep=4pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=2,
+  columns=flexible,
+  captionpos=b,
+  xleftmargin=1em,
+}
+\lstset{style=lgcode}
+
+% -----------------------------------------------------------------------------
+% Video-QR macro: drop one of these right where a demo clip would help.
+% Replace the first argument with your real Google Drive share link once the
+% short videos are recorded and uploaded ("Anyone with the link can view").
+% Styled to stand out on the page: a colored "SCAN TO WATCH" header bar sits
+% above the code so a skimming reader notices it, not just a plain boxed QR.
+% -----------------------------------------------------------------------------
+\newcommand{\videoqr}[2]{%
+  \begin{center}
+  \setlength{\fboxsep}{0pt}%
+  \fcolorbox{blue!55}{white}{%
+    \begin{minipage}{0.92\linewidth}
+      \colorbox{blue!55}{\parbox{\linewidth}{\centering\color{white}\bfseries\footnotesize\vphantom{Qg}SCAN TO WATCH\vphantom{Qg}}}\\[4pt]
+      \begin{minipage}{\linewidth}\centering
+        \qrcode[height=1.2cm]{#1}\quad
+        \parbox{0.66\linewidth}{\footnotesize\textit{#2}}
+      \end{minipage}\\[4pt]
+    \end{minipage}%
+  }
+  \end{center}%
+}
+
+% Real Drive links (public "Anyone with the link" view). Underscores in the
+% file IDs are wrapped with \detokenize{} so LaTeX does not read them as a
+% math subscript trigger.
+\newcommand{\vidOverview}{https://drive.google.com/file/d/\detokenize{1GTx1AUT3GN-jfdyOPYWcH7TDE2yK9Ybn}/view}
+\newcommand{\vidSolution}{https://drive.google.com/file/d/\detokenize{1geJDHNBYWLf7KgKtC5lmAaj6IB0IN2lr}/view}
+\newcommand{\vidArchitecture}{https://drive.google.com/file/d/\detokenize{1unKbaE1FqECixJ9Ew6cnosLrM22QR9wh}/view}
+\newcommand{\vidPhantom}{https://drive.google.com/file/d/\detokenize{1unKbaE1FqECixJ9Ew6cnosLrM22QR9wh}/view}
+\newcommand{\vidGate}{https://drive.google.com/file/d/\detokenize{16rqmahEXLyIGOK4Wdg7W2J6kpBBmVdWx}/view}
+\newcommand{\vidAgent}{https://drive.google.com/file/d/\detokenize{1oQZjLzAxGkj6f1XL1RtTxa7R1Mkx1mej}/view}
+\newcommand{\vidStack}{https://drive.google.com/file/d/\detokenize{1unKbaE1FqECixJ9Ew6cnosLrM22QR9wh}/view}
+\newcommand{\vidDemo}{https://drive.google.com/file/d/\detokenize{16rqmahEXLyIGOK4Wdg7W2J6kpBBmVdWx}/view}
+\newcommand{\vidLocalGuard}{https://drive.google.com/file/d/\detokenize{16rqmahEXLyIGOK4Wdg7W2J6kpBBmVdWx}/view}
+\newcommand{\vidAgentLive}{https://drive.google.com/file/d/\detokenize{1oQZjLzAxGkj6f1XL1RtTxa7R1Mkx1mej}/view}
+\newcommand{\vidUIWalkthrough}{https://drive.google.com/file/d/\detokenize{150wf1nBhxBJ2EL2U-k8Zjfn98rEzV3XG}/view}
+
+% -----------------------------------------------------------------------------
+% Per-page QR stamp: a small, constant "watch the overview" code reachable from
+% ANY page, not just the sections above. A per-page code tied to section content
+% isn't reliable in LaTeX (page breaks shift every time you edit a word), so the
+% maintainable, honest equivalent is one constant link, always in the same
+% corner, on every single page — readers scan from wherever they are and land
+% on the same overview; the bigger \videoqr boxes above stay the topic-specific
+% deep dives. Swap \vidDemo once (already defined above) and every page updates.
+% -----------------------------------------------------------------------------
+\newcommand{\pageqrstamp}{%
+  \begin{tabular}{@{}c@{}}
+    \colorbox{blue!55}{\parbox{1.05cm}{\centering\color{white}\fontsize{3.6}{4.2}\selectfont\bfseries SCAN ME}}\\[2pt]
+    \qrcode[height=0.68cm]{\vidDemo}\\[1pt]
+    {\fontsize{4.2}{5}\selectfont\color{blue!55}\bfseries LikenessGuard demo}
+  \end{tabular}%
+}
+% eso-pic only ships \AtPageUpperLeft, \AtPageLowerLeft, and \AtPageCenter --
+% there is no \AtPageLowerRight. The previous version called it anyway, which
+% fired an "Undefined control sequence" once per page break (so the error
+% log showed it at a different, seemingly unrelated line on every page).
+% Anchoring from the lower-left and right-aligning a full-page-width box
+% lands the stamp in the same bottom-right corner without needing that
+% nonexistent command.
+\AddToShipoutPictureFG{%
+  \AtPageLowerLeft{%
+    \makebox[\paperwidth][r]{%
+      \hspace*{-1.4cm}\raisebox{1.25cm}{%
+        \fcolorbox{blue!55}{white}{\pageqrstamp}%
+      }%
+    }%
+  }%
+}
+
+\begin{document}
+
+\title{LikenessGuard: A Consent-Gated, Multi-Layer Cryptographic Framework\\
+for Preventing Unauthorized AI Use of Personal Likeness and Original Content}
+
+\author{
+\IEEEauthorblockN{Sunkeerth Yalpi}
+\IEEEauthorblockA{Software Developer / Independent Researcher \\
+Karnataka, India \\
+sunkeerthyalpi@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+The proliferation of generative AI tools for face-swapping, style transfer,
+inpainting, and model training has outpaced the technical and legal
+mechanisms available to creators and individuals to control how their
+likeness and original content are reused. Copyright law grants an automatic
+right but offers a comparatively weak, after-the-fact proof of authorship and
+no mechanism to stop an AI pipeline from consuming protected content before
+infringement occurs. We present \textit{LikenessGuard}, a system that
+combines (i) a seven-layer cryptographic content-provenance protocol
+(\textsc{PHANTOM}) that produces an offline-verifiable ownership certificate
+at the moment of registration, (ii) a family of \textit{consent gates} that
+require an AI application, platform, or generator to request and receive
+explicit owner approval \emph{before} it is permitted to publish, modify, or
+train on protected content, (iii) a closed-loop autonomous moderation
+agent, now orchestrated as an explicit LangGraph state machine and exposing
+its own decisions over a live WebSocket feed so a human can watch every
+automatic action as it happens rather than trust it after the fact, and
+(iv) \textit{Local Guard}, a consent-gated access-control layer that extends
+the same "ask before you act" principle from published content to an
+owner's own stored data: no automated caller — an AI agent included — may
+decrypt a guarded field without a live, per-request human approval, enforced
+at one software choke point rather than claimed as a hardware guarantee.
+PHANTOM's non-repudiation layer is now a hybrid classical/post-quantum
+signature (Ed25519 and ML-DSA-65, FIPS 204) over the same manifest, closing
+a gap we ourselves flagged in an earlier version of this work. We describe
+the system's architecture, cryptographic design, implementation on an
+open-source stack (FastAPI, Qdrant, InsightFace, LangGraph, and open
+deepfake/semantic-matching models from Hugging Face), and discuss its
+security properties and limitations honestly, including attacks the current
+design does not defend against and claims that sound appealing but are not
+technically achievable. We position LikenessGuard as a complement to, not a
+substitute for, copyright law: it converts a legal right that is slow and
+reactive into a technical control that is preventive and independently
+verifiable.
+\end{abstract}
+
+\begin{IEEEkeywords}
+digital watermarking, content provenance, deepfake detection, consent
+management, zero-knowledge proofs, Merkle trees, AI governance,
+likeness rights, perceptual hashing, post-quantum cryptography,
+human-in-the-loop access control, autonomous agents
+\end{IEEEkeywords}
+
+\videoqr{\vidOverview}{a 2-minute overview of LikenessGuard and the problem it addresses}
+
+\videoqr{\vidUIWalkthrough}{a full step-by-step tour of the real UI, screen by screen: sign-up, protecting a file, My Content, detected re-uploads in Cases, an AI tool's upload held at the Publish Gate, and the Agent AI dashboard with its live decision feed}
+
+\section{Introduction}
+\label{sec:intro}
+
+Generative AI has made it trivial to take a single photograph or video clip
+and produce a face-swapped, stylistically transformed, or wholly synthetic
+derivative that is visually convincing. Three practical problems follow from
+this:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Weak proof of priority.} A creator's only recourse under
+  copyright law is usually to show when they first published a work.
+  Metadata, screenshots, and third-party platform timestamps are easy to
+  dispute and easy to lose when a file is re-encoded or stripped of EXIF
+  data.
+  \item \textbf{Reactive enforcement.} Copyright enforcement — DMCA
+  takedowns, platform complaints — acts only \emph{after} a derivative has
+  already been generated and distributed. For likeness misuse (deepfakes,
+  unauthorized face-swap pornography, AI-generated endorsements) the harm is
+  frequently done by the time a takedown is filed.
+  \item \textbf{No machine-checkable consent signal.} Nothing in a JPEG or
+  MP4 file tells an AI pipeline "ask this person before you process me."
+  Platforms and AI tool vendors have no standard, queryable way to find out
+  that a piece of content is rights-protected before they ingest it.
+\end{enumerate}
+
+LikenessGuard addresses all three by shifting enforcement earlier in the
+pipeline: a piece of content is cryptographically sealed \emph{at the moment
+it is first protected}, and any downstream system — a social platform's
+publish pipeline, a face-swap application, an image-editing SaaS, or a model
+training job — is expected to call a \emph{consent gate} API before it acts.
+If the content is protected, the calling system receives a \texttt{hold}
+decision and the owner is asked to Allow or Block; the AI operation does not
+proceed until an explicit answer, or until a bounded timeout expires to a
+safe default of \texttt{denied}.
+
+This paper documents the architecture we built to make that promise
+concrete: the \textsc{PHANTOM} seven-layer provenance protocol
+(\S\ref{sec:phantom}), the three consent-gate variants that cover publishing,
+likeness-based generation, and general AI modification
+(\S\ref{sec:gates}), and the closed-loop agent that keeps the whole system
+operating without constant human supervision (\S\ref{sec:agent}). We report
+real, measured latency, certificate footprint, and one end-to-end detection
+case from running the system itself (\S\ref{sec:eval}), close with an
+honest discussion of what the design does and does not defend against
+(\S\ref{sec:limits}), and show how it relates to statutory copyright
+(\S\ref{sec:copyright}).
+
+\section{Proposed Solution}
+\label{sec:solution}
+
+\videoqr{\vidSolution}{90-second walkthrough of the problem/solution mapping below.}
+
+Table~\ref{tab:problem-solution} makes the mapping explicit: each problem
+named in \S\ref{sec:intro} is addressed by one specific mechanism
+in LikenessGuard, not by a single monolithic fix. We summarize the solution
+here before describing each mechanism in depth in
+\S\S\ref{sec:phantom}--\ref{sec:agent}.
+
+\begin{table}[t]
+\centering
+\caption{Problem $\rightarrow$ solution mapping}
+\label{tab:problem-solution}
+\footnotesize
+\begin{tabular}{p{1.9cm}p{2.3cm}p{2.3cm}}
+\toprule
+\textbf{Problem} & \textbf{LikenessGuard mechanism} & \textbf{Why it solves it} \\
+\midrule
+Weak proof of priority & \textsc{PHANTOM} 7-layer certificate (\S\ref{sec:phantom}) & Offline-verifiable, Merkle-rooted, Ed25519-signed at the moment of registration — not disputable the way a timestamp or screenshot is \\
+Reactive enforcement & Consent gates (\S\ref{sec:gates}) & Caller must check \emph{before} acting; default on silence is \texttt{denied}, not \texttt{allowed} \\
+No machine-checkable consent signal & AI-Use Gate REST contract (\S\ref{sec:gates}) & Gives any AI tool a standard, queryable "may I use this" API instead of relying on sidecar metadata nobody reads \\
+Operational decay (stale requests, unreviewed cases) & Closed-loop agent (\S\ref{sec:agent}) & Runs on a fixed interval and triages backlog automatically, with a free-tier LLM or deterministic rules fallback \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In short: \emph{seal once, check every time, decide automatically when no
+human has.} The owner's one-time protect action produces evidence that
+outlives any single platform; every later consumer of that content is
+expected to ask before acting; and a background agent keeps that asking
+process from silently rotting when nobody is watching.
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Digital watermarking.} Spread-spectrum and transform-domain
+watermarking (DWT, DCT, SVD) embeds an imperceptible payload that survives
+common signal processing~\cite{cox1997secure}. LikenessGuard's invisible
+watermark layer follows this tradition, embedding a 48-bit payload
+(32-bit owner mark plus a 16-bit CRC) via a scale-invariant DWT-DCT-SVD
+scheme. Adobe's TrustMark~\cite{trustmark2024} represents a newer,
+learning-based watermark explicitly trained to survive diffusion-based
+regeneration; we integrate it as an optional, drop-in upgrade.
+
+\textbf{Perceptual hashing and copy detection.} Perceptual hash families
+(pHash, dHash, aHash) and learned embeddings (CLIP~\cite{radford2021clip})
+are standard tools for near-duplicate and copy detection. We fuse three
+classical perceptual hashes into a 192-bit code for fast candidate
+retrieval, and use CLIP cosine similarity as a semantic filter to suppress
+false positives that classical hashing alone would raise.
+
+\textbf{Content provenance standards.} The Coalition for Content Provenance
+and Authenticity (C2PA)~\cite{c2pa2024} defines a metadata and
+signing standard for attaching tamper-evident provenance to media. Our
+Merkle-chain manifest and Ed25519-signed certificate are compatible in
+spirit with C2PA's goals but are designed to survive re-encoding and
+metadata stripping, which plain C2PA manifests do not, by relying on
+in-pixel watermarking and content fingerprints rather than sidecar metadata
+alone.
+
+\textbf{Adversarial perturbation against generative pipelines.} PhotoGuard
+\cite{salman2023photoguard} showed that a small, bounded perturbation
+optimized against a diffusion model's encoder can make downstream edits of
+a photograph fail or produce unusable output. Our optional "anti-AI cloak"
+layer is a direct application of PhotoGuard's encoder attack.
+
+\textbf{Deepfake detection.} CNN- and transformer-based classifiers trained
+on FaceForensics++~\cite{rossler2019faceforensics} and related corpora are
+the standard approach to flagging synthetic faces. We use third-party,
+openly published detectors (a CLIP-ViT-L/14-based classifier and a
+lightweight EfficientNet-B4 classifier) rather than training our own, and we
+report only the figures published on their model cards.
+
+\textbf{Consent and rights-management APIs.} Prior DRM systems
+(e.g.\ Widevine, FairPlay) gate \emph{playback}, not \emph{AI ingestion}.
+To our knowledge, no prior open system exposes a standard "may I use this
+content in an AI pipeline, and for what operation" REST contract that
+platforms and AI tool vendors can integrate against; this is the gap our
+consent-gate design targets.
+
+\textbf{Post-quantum migration strategy.} NIST's FIPS 204~\cite{fips204}
+standardizes ML-DSA (CRYSTALS-Dilithium~\cite{dilithium2018}) as a lattice-based signature scheme intended to
+resist a sufficiently large quantum adversary. The literature on migration
+strategy consistently recommends a \emph{hybrid} period — running a
+classical and a post-quantum scheme side by side, requiring both to break —
+rather than a flag-day cutover, precisely because post-quantum schemes have
+had far less cryptanalytic scrutiny than decades-old classical ones. Our
+Layer 6 signature follows that recommendation directly rather than treating
+"add a post-quantum algorithm" as a checkbox.
+
+\textbf{Human-in-the-loop access control for autonomous agents.} As
+AI agents gain direct tool access to a user's files, shell, and data
+stores, the access-control question shifts from "which users may read this"
+to "may an \emph{automated process} read this, right now, for this stated
+reason." This is a different problem from classical DRM or role-based
+access control, which assume the caller is a human session, and from
+capability tokens, which grant standing permission rather than a per-request
+decision. Local Guard (\S\ref{sec:localguard}) is our attempt at the
+narrower version of this problem for one application's own stored data; we
+do not claim it generalizes to OS- or filesystem-level enforcement, which is
+a substantially harder problem we discuss as future work (\S\ref{sec:future-work}).
+
+\section{Threat Model and Design Goals}
+\label{sec:threat}
+
+We assume a creator or subject (\emph{the owner}) who wants two guarantees:
+(1) an independently verifiable record that they registered a specific piece
+of content at a specific time, and (2) the ability to refuse — and have that
+refusal respected by cooperating systems — before an AI tool uses that
+content for face-swap, style transfer, inpainting, generation, or training.
+
+We explicitly do \emph{not} assume the owner can prevent a determined,
+non-cooperating adversary from processing a raw copy of their content
+offline with their own tools; no purely technical system can guarantee that
+for content that must, at some point, be visible to humans. Our design goal
+is therefore \emph{cooperative enforcement}: make the gate trivial for
+honest platforms and AI vendors to integrate, make the proof of ownership
+strong enough to support a legal claim against those who do not cooperate,
+and make bypassing the gate require deliberately discarding a check the
+caller already had the means to make.
+
+\section{System Architecture}
+\label{sec:arch}
+
+\videoqr{\vidArchitecture}{Animated walkthrough of the pipeline in Fig.~\ref{fig:arch}.}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  card/.style={draw, rounded corners=3pt, align=center, font=\scriptsize, minimum width=2.5cm, minimum height=2.05cm, text width=2.3cm, inner sep=3pt},
+  arrow/.style={-Stealth, thick, gray!50!black},
+  barrow/.style={-Stealth, thick, dashed, blue!40!black},
+]
+\node[card, fill=blue!8] (owner) {~\\[0.42cm]\textbf{Owner}\\[1pt]uploads content};
+\node[card, fill=blue!12, right=0.65cm of owner] (protect) {~\\[0.42cm]\textbf{Protect API}\\[1pt]cloak + watermark};
+\node[card, fill=orange!10, right=0.65cm of protect, minimum width=2.7cm, text width=2.5cm] (phantom) {~\\[0.42cm]\textbf{PHANTOM}\\[1pt]7-layer seal};
+\node[card, fill=green!10, right=0.65cm of phantom] (cert) {~\\[0.42cm]\textbf{Certificate}\\[1pt]signed \& Merkle-rooted};
+\node[card, fill=red!8, right=0.65cm of cert, minimum width=2.9cm, text width=2.6cm] (gates) {~\\[0.42cm]\textbf{Consent Gates}\\[1pt]publish / likeness / AI-use};
+\node[card, fill=blue!8, right=1.0cm of gates, yshift=1.5cm, minimum width=2.7cm, text width=2.5cm] (ext) {~\\[0.42cm]\textbf{AI Tool /}\\[1pt]\textbf{Platform Caller}};
+\node[card, fill=purple!8, below=1.4cm of gates, minimum width=2.7cm, text width=2.5cm] (agent) {~\\[0.42cm]\textbf{Closed-Loop}\\[1pt]\textbf{Agent}};
+
+% --- icons: simple vector glyphs drawn above each title, not raster art ---
+\draw[blue!60!black, fill=blue!60!black] ($(owner.north)+(0,-0.30)$) circle (0.085cm);
+\draw[blue!60!black, fill=blue!60!black] ($(owner.north)+(-0.15,-0.48)$) arc (180:360:0.15 and 0.09) -- cycle;
+
+\draw[blue!60!black, fill=blue!5, line width=0.9pt] ($(protect.north)+(-0.13,-0.50)$) rectangle ++(0.26,0.17);
+\draw[blue!60!black, line width=0.9pt] ($(protect.north)+(0,-0.42)$) circle (0.085cm);
+
+\foreach \dy in {0,0.085,0.17} {
+  \draw[orange!70!black, fill=orange!20, line width=0.7pt] ($(phantom.north)+(-0.19,-0.32-\dy)$) rectangle ++(0.38,0.055);
+}
+
+\draw[green!45!black, line width=0.9pt] ($(cert.north)+(-0.14,-0.50)$) rectangle ++(0.28,0.18);
+\draw[green!45!black, line width=1pt] ($(cert.north)+(-0.07,-0.41)$) -- ++(0.05,-0.05) -- ++(0.1,0.09);
+
+\draw[red!55!black, line width=1pt] ($(gates.north)+(-0.14,-0.48)$) -- ++(0,-0.14);
+\draw[red!55!black, line width=1pt] ($(gates.north)+(0.14,-0.48)$) -- ++(0,-0.14);
+\draw[red!55!black, line width=1pt] ($(gates.north)+(-0.14,-0.48)$) arc (180:0:0.14);
+
+\draw[blue!55!black, line width=0.9pt] ($(ext.north)+(0,-0.30)$) circle (0.11cm);
+\draw[blue!55!black, line width=0.8pt] ($(ext.north)+(-0.11,-0.30)$) -- ++(0.22,0);
+\draw[blue!55!black, line width=0.8pt] ($(ext.north)+(0,-0.41)$) -- ++(0,0.22);
+
+\draw[purple!55!black, line width=1pt, -Stealth] ($(agent.north)+(0.11,-0.28)$) arc (10:300:0.12);
+
+% --- flow arrows ---
+\draw[arrow] (owner) -- (protect);
+\draw[arrow] (protect) -- (phantom);
+\draw[arrow] (phantom) -- (cert);
+\draw[arrow] (cert) -- (gates);
+\draw[barrow] (gates.east) to[bend left=15] node[midway, above, font=\tiny, black] {check} (ext.south west);
+\draw[barrow] (ext.south west) to[bend left=15] node[midway, below, font=\tiny, black] {hold / approved / denied} (gates.east);
+\draw[arrow] (gates) -- (agent);
+\end{tikzpicture}
+\caption{End-to-end flow: content is sealed once at protection time; every
+later AI or publish attempt must pass through a consent gate that the
+closed-loop agent keeps healthy.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} shows the three subsystems described in the rest of
+this paper. An owner protects a file once (\S\ref{sec:phantom}); any number
+of later callers — social platforms, face-swap apps, style-transfer
+pipelines, training jobs — must pass through the appropriate gate
+(\S\ref{sec:gates}) before acting on content that matches a protected
+original or an enrolled face; and a background agent (\S\ref{sec:agent})
+keeps pending requests, stale detections, and certificate health from
+silently rotting.
+
+\section{The PHANTOM Protocol}
+\label{sec:phantom}
+\videoqr{\vidPhantom}{how the 7-layer PHANTOM seal is computed and verified}
+
+PHANTOM (\textbf{P}rovenance, \textbf{H}ashing, \textbf{A}uthentication,
+\textbf{N}on-repudiation, \textbf{T}emporal sealing, \textbf{O}wnership,
+\textbf{M}erkleization~\cite{merkle1988}) is the certificate-generation protocol run once,
+at protection time, over the owner's file. Each layer is independent, so an
+adversary attempting to fabricate a false provenance claim must defeat all
+seven simultaneously rather than any single one.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  layer/.style={draw, minimum width=7.6cm, minimum height=0.62cm, font=\scriptsize, align=left, text width=7.3cm, inner sep=2pt},
+]
+\foreach [count=\i] \name/\desc/\col in {
+  {ContentDNA v2}/{512-bit SHA3-256 + BLAKE2b + SHA3-512 XOR-fusion over raw, structural, and entropy-sampled byte layers}/blue!8,
+  {Perceptual Hash}/{192-bit pHash+dHash+aHash fusion; Hamming distance $\le$ 25 bits = match}/blue!16,
+  {Temporal Merkle Seal}/{SHA3-256 binary Merkle tree over sampled video frames}/blue!24,
+  {MerkleChain v2}/{SHA3-256 tree over 6 manifest leaves, extended with the temporal root}/blue!32,
+  {ZK Ownership Proof}/{Schnorr commitment over a 2048-bit MODP group (RFC 3526), Fiat-Shamir}/blue!40,
+  {Ed25519 Signature}/{standard asymmetric signature over the full manifest}/blue!48,
+  {Blockchain Anchor}/{SHA3-256 timestamp commitment, upgradeable to a public chain}/blue!56
+}{
+  \node[layer, fill=\col, yshift=-\i*0.72cm] at (0,0) {\textbf{L\i\ --\ \name.} \desc};
+}
+\end{tikzpicture}
+\caption{The seven independent PHANTOM layers. Breaking the certificate
+requires defeating all seven, not any single mechanism.}
+\label{fig:phantom}
+\end{figure}
+
+\subsection{Layer 1 — ContentDNA}
+A 512-bit fingerprint is produced by XOR-fusing three independent hashes:
+SHA3-256~\cite{nist2015sha3} over the raw bytes (catches exact copies), BLAKE2b-256 over the
+first and last 64\,KB plus the encoded file length (survives metadata
+stripping and minor re-encoding), and SHA3-512 over $\sim$1024 evenly
+sampled bytes spread across the whole file (reflects the entire content,
+not just header/footer). All three component hashes use SHA-3 or BLAKE2,
+giving 128-bit security against Grover's quantum search algorithm.
+Listing~\ref{lst:contentdna} shows the fusion step verbatim from the
+production implementation: an attacker must forge all three inputs
+simultaneously to forge the single 32-byte XOR-folded value that Layer 1's
+final SHA3-512 stretch is computed over.
+
+\begin{lstlisting}[caption={ContentDNA's XOR-fusion step (\texttt{content\_dna.py}). \texttt{raw\_sha3}, \texttt{structural\_blake}, and \texttt{entropy\_sha3} are independent hashes over three different views of the same file.}, label={lst:contentdna}]
+combined = bytearray(32)
+for segment in (raw_sha3, structural_blake,
+                entropy_sha3[:32], entropy_sha3[32:]):
+    for i in range(32):
+        combined[i] ^= segment[i]
+
+dna_root = hashlib.sha3_512(bytes(combined)).hexdigest()
+\end{lstlisting}
+
+\subsection{Layer 2 — Perceptual Hash Fusion}
+Classical pHash, dHash, and aHash are concatenated into a 192-bit code.
+Unlike Layer 1, this hash is designed to tolerate resizing, re-compression,
+and minor color changes; a Hamming distance under 25 bits between a query
+frame and a registered frame is treated as a semantic match. This layer is
+what lets the system recognize a re-uploaded, re-compressed, or lightly
+AI-edited copy of a protected original even when every cryptographic hash
+has changed.
+
+\subsection{Layer 3 — Temporal Merkle Seal}
+For video, sampled frames are hashed with SHA3-256 and assembled into a
+binary Merkle tree. This gives frame-level tamper evidence: an editor who
+splices, reorders, or replaces individual frames changes the seal in a way
+that can be localized rather than merely flagged as "different."
+
+\subsection{Layer 4 — MerkleChain}
+A second Merkle tree is built over six manifest fields — the watermark mark
+ID, the ContentDNA root, the raw file's SHA-256, the owner's declared usage
+terms (e.g.\ \texttt{ai\_modification: prohibited\_without\_owner\_consent}),
+the ISO-8601 registration timestamp, and the owner's account ID — and then
+extended with the Layer 3 temporal root when present. Any change to any one
+field invalidates the root, and the root is recomputable offline by any
+verifier from the public manifest fields alone.
+
+\subsection{Layer 5 — Zero-Knowledge Ownership Proof}
+A Schnorr commitment~\cite{schnorr1991} over a 2048-bit safe-prime MODP group (RFC 3526~\cite{rfc3526}) is
+generated from the ContentDNA root and the owner's identifier, using the
+Fiat-Shamir heuristic~\cite{fiatshamir1986} for non-interactivity. The owner retains the discrete
+secret; only a hash of it is stored server-side, so a dispute can be
+resolved by having the owner produce a valid proof without ever disclosing
+the secret itself. \emph{We are explicit that this specific instantiation is
+not post-quantum}: Schnorr over a classical MODP group is broken by Shor's
+algorithm. We treat it as a bridge mechanism and flag CRYSTALS-Dilithium as
+the intended replacement (\S\ref{sec:limits}).
+
+\subsection{Layer 6 — Hybrid Ed25519 + ML-DSA-65 Signature}
+The complete manifest (including all outputs of Layers 1–5 and 7) is
+canonicalized to JSON and signed \emph{twice}, independently, with two
+algorithms of different mathematical origin: Ed25519~\cite{bernstein2011ed25519} (elliptic-curve,
+fast and universally supported) and ML-DSA-65 — FIPS 204~\cite{fips204}, the standardized
+name for CRYSTALS-Dilithium~\cite{dilithium2018} at NIST security level 3 (lattice-based, a
+leading post-quantum candidate). Both signatures are stored and both are
+checked on verification; the certificate is not forgeable unless
+\emph{both} schemes are broken. This is a deliberate hedge rather than a
+premature migration: Ed25519 is battle-tested but falls outright to Shor's
+algorithm on a sufficiently large quantum computer, while ML-DSA-65 is
+quantum-resistant but newer and has had far less cryptanalytic attention. A
+hybrid signature means neither risk is taken alone. An earlier version of
+this work listed a lattice-based migration as future work (\S\ref{sec:future-work});
+this is that migration, implemented as an addition to Layer 6 rather than a
+replacement, and deployed with its ML-DSA-65 keypair managed the same way as
+the existing Ed25519 key — a secret file mounted at runtime, never
+committed to source control. The zero-knowledge layer below it
+(Layer 5, \S\ref{sec:phantom}) is a separate primitive and is \emph{not}
+part of this migration: it remains classical Schnorr/MODP, and we continue
+to flag it as such in \S\ref{sec:limits}.
+
+\subsection{Layer 7 — Blockchain Anchor}
+The extended Merkle root is committed to a SHA3-256 self-attested anchor
+record. The anchor format is deliberately chain-agnostic so that a
+production deployment can publish the same root to a public chain (e.g.\
+via OpenTimestamps or a direct Bitcoin/Ethereum transaction) for a
+timestamp guarantee that does not depend on trusting LikenessGuard's own
+clock.
+
+\section{Consent Gates}
+\label{sec:gates}
+\videoqr{\vidGate}{the three consent-gate variants and how a caller integrates one}
+
+The protocol in \S\ref{sec:phantom} produces a certificate; the gates are
+what give that certificate teeth. All three variants share one state
+machine (Fig.~\ref{fig:gate-fsm}) and differ only in \emph{what} triggers a
+check and \emph{who} the request is about.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  state/.style={draw, rounded corners, font=\scriptsize, align=center, minimum width=2.1cm, minimum height=0.8cm},
+  arrow/.style={-Stealth, thick, font=\tiny}
+]
+\node[state, fill=gray!10] (check) {caller\\checks};
+\node[state, fill=green!12, right=1.6cm of check] (notprot) {not\_protected\\(proceed)};
+\node[state, fill=yellow!20, below=0.9cm of check] (hold) {hold\\(owner notified)};
+\node[state, fill=green!15, right=1.6cm of hold] (approved) {approved\\(proceed)};
+\node[state, fill=red!15, below=0.9cm of hold] (denied) {denied\\(blocked)};
+
+\draw[arrow] (check) -- (notprot) node[midway, above] {no match};
+\draw[arrow] (check) -- (hold) node[midway, left] {match found};
+\draw[arrow] (hold) -- (approved) node[midway, above] {owner: Allow};
+\draw[arrow] (hold) -- (denied) node[midway, left, align=center] {owner: Block,\\or 72h timeout};
+\end{tikzpicture}
+\caption{Shared consent-gate state machine. Silence resolves to \texttt{denied}, never to \texttt{approved} — the safe default favors the owner.}
+\label{fig:gate-fsm}
+\end{figure}
+
+\subsection{Publish Gate}
+A social platform or export pipeline calls
+\texttt{POST /api/v1/gate/check} with the file it is about to publish. The
+system samples frames, checks for a watermark match and a fingerprint
+match, and — when a protected original is found — opens a usage request,
+computes a visual diff highlighting which regions were changed (to
+distinguish a plain repost from an AI-edited derivative), and notifies the
+owner by e-mail and push with a signed, one-tap Allow/Block link. A
+repeated request from the same uploader for the same original reuses a
+still-valid prior answer (30-day approval lifetime) so owners are not
+spammed.
+
+\subsection{Likeness Consent API}
+Face-generation tools (face-swap, avatar, and video-synthesis apps) call
+\texttt{POST /api/v1/consent/check} with a source photo \emph{before}
+generating anything. The photo's face embedding is matched against an
+enrolled owner's template in a vector database; if it matches, the owner is
+asked for permission. Critically, the calling application never learns
+\emph{who} the matched person is — only the decision — which keeps the
+privacy-preserving property intact even for callers the owner has never
+heard of.
+
+\subsection{AI-Use Gate}
+The gate we added to generalize beyond publishing and face-matching is
+\texttt{POST /api/v1/ai-gate/check}: any AI tool — an inpainting editor, a
+style-transfer service, or a model-training ingestion pipeline — submits
+the content plus a declared \texttt{operation} (\texttt{modify},
+\texttt{style\_transfer}, \texttt{face\_swap}, \texttt{inpaint},
+\texttt{training}, \texttt{generation}, or \texttt{other}) and a free-text
+purpose. If the content matches a protected original, an
+\texttt{AIUseRequest} is created, the owner is notified with
+operation-specific language (e.g.\ \textit{"An AI tool is requesting style
+transfer of your protected photo"}), and the decision is returned
+synchronously as \texttt{hold} with a polling endpoint, or asynchronously
+via an Ed25519-signed HTTP callback. This is the gate that makes the
+paper's title literal: an AI pipeline that respects the contract cannot
+modify protected content until the real owner has said yes. Listing~\ref{lst:gate}
+is a simplified excerpt of the decision path (the production version also
+reuses a still-valid prior answer per requester/operation pair and logs an
+audit entry; both are omitted here for space).
+
+\begin{lstlisting}[caption={AI-use gate decision path, simplified from \texttt{ai\_use\_flow.py}. A match holds the request and notifies the owner; the caller must not proceed until the status flips to \texttt{approved}.}, label={lst:gate}]
+frames = sample_frames(path, settings.frames_per_video)
+marked = _content_ids_from_watermark(db, frames)
+matches = find_original_matches(db, frames, marked)
+if not matches:
+    return AIUseCheckOut(decision="not_protected")
+
+for m in matches:
+    req = AIUseRequest(
+        original_content_id=m.content.id,
+        owner_id=m.content.owner_id,
+        operation=operation, purpose=purpose,
+        expires_at=now + timedelta(
+            hours=settings.usage_request_hours))
+    db.add(req); db.commit()
+    notify_owner_of_ai_use(req, client.name)
+
+return AIUseCheckOut(decision="hold",
+                      ai_use_request_id=req.id)
+\end{lstlisting}
+
+\section{Local Guard: Consent-Gated Protection for Local Data}
+\label{sec:localguard}
+\videoqr{\vidLocalGuard}{the consent gate blocking, then unblocking, an automated read}
+
+Every gate in \S\ref{sec:gates} protects content \emph{after} it has been
+deliberately registered and, usually, published. A second and increasingly
+common exposure sits earlier in the pipeline: personal data an owner never
+published anywhere, sitting in this application's own database (names,
+review notes, free-text fields), that an automated process — a background
+agent, a script, a future AI integration with filesystem or database
+access — could in principle read on its own. Today's AI agents routinely
+run with broad tool access to a user's files and data stores; "the agent
+can already see everything" is not a hypothetical. \textit{Local Guard}
+applies this paper's own "ask before you act" principle to that surface.
+
+\textbf{What the mechanism actually is, stated precisely, because the
+alternative framing is tempting and wrong.} It is common to pitch this kind
+of protection as "hardware-level — the RAM, CPU, GPU, SSD, and hard drive
+are all walled off so no AI can ever get in." Read literally, that claim is
+not achievable by any application-layer software, including ours: a
+process cannot wall off a memory region, a CPU core, a GPU, or a disk from
+another process running on the same machine with equivalent privileges —
+only a trusted execution environment such as Intel SGX~\cite{sgx2013}, AMD
+SEV~\cite{sev2016}, or ARM TrustZone~\cite{trustzone2009} does that, at the
+hardware layer this application does not use — and no vendor who tells you
+an ordinary process achieves the same thing is being accurate. We decline to make
+that claim. What we built instead, and what is actually novel here, is
+procedural rather than physical: every decrypt of a guarded field in this
+system — human or automated — funnels through \emph{one} choke point, and
+that choke point refuses an automated caller until a live person approves
+\emph{that specific request}, every time, with no standing grant.
+Table~\ref{tab:localguard} goes through the pitch layer by layer — RAM,
+CPU, GPU, SSD, and hard drive separately, since each has a different real
+mechanism (or none) behind it — so the pitch and the implementation never
+drift apart.
+
+\begin{table}[t]
+\centering
+\caption{Local Guard's pitch layers and their real mechanism, hardware component by component}
+\label{tab:localguard}
+\footnotesize
+\begin{tabular}{p{1.2cm}p{2.9cm}p{3.6cm}}
+\toprule
+\textbf{Pitch layer} & \textbf{What it is not} & \textbf{What it actually is} \\
+\midrule
+RAM & Memory no process but the owner's can ever read & A scrubbed \texttt{bytearray}: decrypted bytes live in a buffer this process controls, for the shortest span it can manage, explicitly overwritten with zeros on exit rather than left for the garbage collector or a swapped page (\texttt{in\_use.py}, \texttt{secure\_scope}) \\
+CPU & Silicon that refuses to execute AI instructions on protected data & Nothing is enforced at the silicon level. True isolation here means a trusted execution environment — Intel SGX, AMD SEV, ARM TrustZone — none of which this system uses. We name the real hardware mechanism precisely so the gap is explicit, not papered over, and list it in Future Work (\S\ref{sec:future-work}) rather than claim it \\
+GPU & VRAM an AI accelerator cannot read from & Not protected by this system today. If a decrypted value is ever copied onto a GPU (e.g.\ for an on-device inference step), no guarded-memory mechanism covers VRAM; this is an open gap, recorded in \S\ref{sec:limits}, not a solved layer \\
+SSD & A drive that refuses to store readable data for an AI & Cascade AES-256-GCM + ChaCha20-Poly1305 ciphertext at rest, independently-derived keys (\texttt{field\_crypto.py}, \texttt{at\_rest.py}) \\
+Hard drive & The same claim, for spinning media & The identical mechanism as SSD: encryption happens before the bytes ever reach the storage layer, so the physical medium underneath — flash or platter — makes no difference to what's actually protecting the data \\
+"No AI can enter" & A physical barrier & An approval gate: an automated caller blocks on \texttt{require\_approval()} until a human decides, or a 5-minute timeout expires it — never silently approved \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two things follow from laying the hardware out this way instead of behind
+one "hardware-level" label. First, the five rows are not equally strong:
+the storage rows (SSD, hard drive) rest on standard, well-analyzed AEAD
+cryptography with an independent key, which is a real, verifiable
+guarantee — ciphertext at rest is ciphertext at rest regardless of who
+reads the disk. The compute rows (RAM, CPU, GPU) rest only on
+\emph{exposure-window reduction}: shrinking how long and how widely
+plaintext exists, not preventing a privileged reader from ever seeing it.
+Second, naming CPU and GPU honestly also names the real fix for them —
+TEEs and confidential-computing GPUs are existing, shipping hardware
+technology — which is why hardening the compute rows to match the storage
+rows' guarantee is listed explicitly in Future Work rather than silently
+assumed to already be true.
+
+Listing~\ref{lst:guard} shows the gate itself. A human caller — already
+authenticated by this application's own login, exactly like every other
+endpoint in \S\ref{sec:gates} — passes straight through, because the
+"ask before you act" guarantee is about automated access, not about adding
+friction to a person using their own account. An automated caller blocks;
+\texttt{wait\_for\_decision} returns \texttt{approved}, \texttt{denied}, or
+\texttt{expired}, and only \texttt{approved} lets the read through.
+
+\begin{lstlisting}[caption={The Local Guard approval gate, from \texttt{consent\_gate.py}. A human passes through; an automated caller blocks until a person decides, or the request expires.}, label={lst:guard}]
+def require_approval(resource, reason, *,
+                      caller, requested_by,
+                      ttl_seconds=300):
+    if caller == CallerKind.HUMAN:
+        return  # already authenticated
+    req = gate.request_access(
+        resource, reason, requested_by,
+        ttl_seconds=ttl_seconds)
+    status = gate.wait_for_decision(req.id)
+    if status != ApprovalStatus.APPROVED:
+        raise PermissionError(
+            f"{resource} not approved "
+            f"(status={status.value})")
+\end{lstlisting}
+
+A concrete trace makes the contract explicit. Suppose the closed-loop agent
+of \S\ref{sec:agent} wants to read an owner's \texttt{review\_note} field to
+summarize a case:
+\begin{enumerate}[leftmargin=*]
+  \item the agent calls \texttt{read\_guarded("case:482:review\_note", \ldots,
+  caller=AUTOMATED, requested\_by="agent:loop")};
+  \item a pending request appears at \texttt{GET /api/v1/local-guard/pending}:
+  \texttt{\{resource: "case:482:review\_note", reason: "summarize for
+  owner digest", requested\_by: "agent:loop", status: "pending"\}};
+  \item the owner's own dashboard shows it; they call
+  \texttt{POST /api/v1/local-guard/\{id\}/decide} with \texttt{\{approve:
+  true\}};
+  \item \texttt{wait\_for\_decision} unblocks, the field decrypts, and the
+  agent proceeds — or, had the owner denied it or simply not answered within
+  five minutes, the agent's call raises \texttt{PermissionError} and the
+  summary is produced without that field.
+\end{enumerate}
+This is deliberately the same shape as the AI-Use Gate's \texttt{hold}
+$\rightarrow$ \texttt{approved}/\texttt{denied} contract in
+\S\ref{sec:gates}: one pattern, applied to a second surface (an owner's own
+stored data) instead of the first (published content a third party wants to
+use). We discuss what this mechanism does and does not guarantee against a
+privileged local attacker in \S\ref{sec:limits}.
+
+\section{Closed-Loop Autonomous Agent}
+\label{sec:agent}
+\videoqr{\vidAgent}{watching the agent triage a backlog of cases and self-tune its thresholds, live}
+
+Running three independent gates and a human-review queue creates
+operational debt: pending requests that time out silently, cases that sit
+in \texttt{pending\_review} because no reviewer looked at them, and
+certificates that can be regenerated after a code upgrade. We built an
+autonomous worker (\texttt{agent\_core.py}) that runs as a FastAPI lifespan
+background task on a configurable interval (default 30 minutes) and executes
+a four-stage cycle — \emph{discover} $\rightarrow$ \emph{decide}
+$\rightarrow$ \emph{act} $\rightarrow$ \emph{retune} — summarized in
+Figure~\ref{fig:agentpipeline}. The last stage is what makes the loop
+actually closed, not merely periodic.
+
+\subsection{Discover}
+Each cycle scans three independent backlogs: cases in
+\texttt{pending\_review} older than one hour, usage requests pending more
+than 24 hours, and registered content whose manifest is missing, not
+\texttt{likenessguard.ownership.v3}, or missing a PHANTOM certificate. Each
+match is converted into a task-specific context dictionary — for a case,
+this includes its PHANTOM similarity score, matched-frame count, deepfake
+score, and a same-domain repeat-offender count computed against the owner's
+case history; for a usage request, prior-denial count and whether the
+uploader's intended use conflicts with the content's stated terms (e.g.\
+\texttt{ai\_training: prohibited}).
+
+\subsection{Decide: a four-tier brain}
+\label{sec:brain-tiers}
+For each task, \texttt{agent\_brain.decide()} tries four providers in
+order, falling through to the next on any exception:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{LangGraph-orchestrated call}~\cite{langgraph} (\texttt{agent\_langgraph.py})
+  — a one-node \texttt{StateGraph} (\texttt{call\_model}) that binds the
+  fixed tool schema to whichever of Claude~Haiku or Groq's
+  \texttt{openai/gpt-oss-120b} has a configured API key, with
+  \texttt{tool\_choice="required"} so the model's output is structurally
+  guaranteed to be one of the four defined tools. The graph is
+  deliberately single-node: the decision this agent makes per task is a
+  single-turn "look at this task, pick exactly one tool" call, not a
+  multi-step ReAct loop, so a bigger graph here would be orchestration for
+  its own sake. What the graph still buys is provider-agnosticism (the same
+  node runs unmodified against either chat model) and a checkpointed,
+  replayable run keyed by \texttt{task\_type:entity\_id} for debugging.
+  \item \textbf{Hand-rolled Claude call} — a direct Anthropic SDK call with
+  \texttt{tool\_choice=\{"type": "any"\}}, used only if the LangGraph path
+  itself raises (e.g.\ \texttt{langchain}/\texttt{langgraph} not installed).
+  \item \textbf{Hand-rolled Groq call} — the same contract against Groq's
+  free tier, used only if both the LangGraph path and a Claude key are
+  unavailable.
+  \item \textbf{Deterministic rules engine} — zero external dependency,
+  zero cost, zero downtime risk. Applies the same similarity-threshold
+  logic given to the LLM tiers via their system prompt, directly in Python.
+\end{enumerate}
+
+Every tier returns the same contract, \texttt{\{tool, input\}}, so
+\texttt{agent\_core.py} never needs to know which tier actually answered —
+it only records which one did (an \texttt{\_brain} field) for audit. This
+is a deliberate cost/availability trade-off: the system is fully functional
+with zero external API spend, optionally upgrades to a free LLM tier, and
+optionally upgrades again to a paid model for better judgement on ambiguous
+cases — all without a code change, only an environment variable.
+
+\subsection{Act}
+The brain's chosen tool — one of \texttt{review\_case},
+\texttt{auto\_deny\_usage\_request}, \texttt{regenerate\_phantom\_cert}, or
+\texttt{skip\_task} — is executed, and the action taken, the brain's stated
+reasoning, and a confidence score are written to an append-only
+\texttt{AgentTask} row for audit. A staff member can later override any
+\texttt{review\_case} decision via \texttt{POST /cases/\{id\}/override};
+that override is itself recorded, and is what feeds the retune stage below.
+
+\subsection{Retune: closing the loop}
+\label{sec:tuning}
+\texttt{AgentConfig.auto\_review\_threshold} and
+\texttt{auto\_dismiss\_threshold} gate real auto-approve/auto-deny actions.
+Set once by an admin and never revisited, they would make this a periodic
+worker wearing a closed-loop label. At the end of every cycle,
+\texttt{agent\_tuning.retune\_thresholds()} looks at the agent's own
+\texttt{review\_case} decisions from the last 24 hours (a grace period that
+gives staff time to catch a bad call before it counts), computes the
+fraction a staff member overrode, and — only once at least 10 decisions of
+that kind exist — nudges the relevant threshold a small, bounded step
+(Table~\ref{tab:tuning}): an override rate above 15\% tightens the
+threshold, so the agent must be more confident before acting alone; zero
+overrides over a full sample lets it loosen slightly. Listing~\ref{lst:tuning}
+shows the approval-threshold half of this. The step size (0.02) and the
+hard \texttt{[0.60, 0.97]} / \texttt{[0.10, 0.45]} clamps are intentional:
+these thresholds should drift like a thermostat across days of operation,
+never swing like a light switch after one bad case.
+
+\begin{table}[t]
+\centering
+\caption{Threshold self-tuning: how override history moves the two
+decision thresholds (step = 0.02 per cycle, minimum 10-decision sample).}
+\label{tab:tuning}
+\begin{tabular}{@{}p{1.6cm}p{2.5cm}p{2.9cm}@{}}
+\toprule
+\textbf{Decision} & \textbf{Override rate} & \textbf{Threshold moves} \\
+\midrule
+Approve & $> 15\%$ & \texttt{auto\_review\_threshold} up (stricter) \\
+Approve & $0\%$ over sample & \texttt{auto\_review\_threshold} down \\
+Dismiss & $> 15\%$ & \texttt{auto\_dismiss\_threshold} down (stricter) \\
+Dismiss & $0\%$ over sample & \texttt{auto\_dismiss\_threshold} up \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lstlisting}[caption={The approval half of threshold self-tuning, simplified from \texttt{agent\_tuning.py}. \texttt{STEP} and the \texttt{REVIEW\_MIN}/\texttt{REVIEW\_MAX} clamp keep the drift bounded and slow.}, label={lst:tuning}]
+if len(approvals) >= MIN_SAMPLE:
+    rate = overridden(approvals) / len(approvals)
+    if rate > HIGH_OVERRIDE_RATE:
+        cfg.auto_review_threshold = min(
+            REVIEW_MAX, cfg.auto_review_threshold + STEP)
+    elif rate <= LOW_OVERRIDE_RATE:
+        cfg.auto_review_threshold = max(
+            REVIEW_MIN, cfg.auto_review_threshold - STEP)
+\end{lstlisting}
+
+\subsection{Watching the agent decide, live}
+\videoqr{\vidAgentLive}{the agent's live decision feed during a running cycle}
+
+Operators previously saw agent behavior only after the fact, by reading
+\texttt{AgentTask} rows. Each cycle now publishes its lifecycle
+(\texttt{cycle\_started}, \texttt{task\_found}, \texttt{decision\_made},
+\texttt{cycle\_completed}) to a Redis pub/sub channel, which an API
+WebSocket endpoint (\texttt{/api/v1/agent/ws}) relays to the frontend's live
+feed panel in real time, alongside a static diagram of the decision
+pipeline above. This closes a transparency gap common to autonomous-agent
+systems generally: a human-in-the-loop guarantee is weaker if the human can
+only audit a log after an action already happened, rather than observe the
+decision — and, over days, the threshold drift it produces — as it
+happens.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.5cm,
+  stg/.style={draw, rounded corners, fill=purple!10, minimum height=0.65cm, text width=3.1cm, align=center, font=\scriptsize},
+  arr/.style={-{Stealth[length=2mm]}},
+]
+\node[stg] (discover) {Discover\\\footnotesize cases / requests / certs};
+\node[stg, below=of discover] (decide) {Decide\\\footnotesize 4-tier brain (\S\ref{sec:brain-tiers})};
+\node[stg, below=of decide] (act) {Act\\\footnotesize execute tool, log to \texttt{AgentTask}};
+\node[stg, below=of act] (retune) {Retune\\\footnotesize nudge thresholds on override rate};
+\draw[arr] (discover) -- (decide);
+\draw[arr] (decide) -- (act);
+\draw[arr] (act) -- (retune);
+\draw[arr] (retune.east) .. controls +(1.8,0) and +(1.8,0) .. (discover.east) node[midway, right, font=\scriptsize] {next cycle};
+\end{tikzpicture}
+\caption{The closed-loop agent cycle. The retune stage feeds back into the
+next cycle's decide stage by changing the thresholds the brain's own
+system prompt is built from — the only stage that makes this loop
+genuinely closed rather than merely periodic.}
+\label{fig:agentpipeline}
+\end{figure}
+
+\section{Technology Stack}
+\label{sec:stack}
+
+\videoqr{\vidStack}{Quick tour of the stack: frontend, API, data, ML, and crypto layers.}
+
+Figure~\ref{fig:stack} shows how the implementation layers map onto the
+architecture of \S\ref{sec:arch}: each layer is chosen to be swappable (a
+different vector database, a different face model, a different frontend
+framework) without changing the contract the layer above it depends on.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  tier/.style={draw, minimum width=7.2cm, minimum height=0.68cm, font=\scriptsize, align=left, text width=6.9cm, inner sep=3pt},
+]
+\foreach [count=\i] \name/\desc/\col in {
+  {Frontend}/{React 18 + TypeScript + Vite + Tailwind CSS — owner dashboard, case review, Allow/Block actions}/blue!10,
+  {API layer}/{Python + FastAPI — REST endpoints for protect, gates, consent, agent}/blue!20,
+  {Data layer}/{SQLAlchemy ORM over SQLite (dev) / PostgreSQL-compatible (prod) — users, cases, requests, audit log}/blue!30,
+  {Vector / ML layer}/{Qdrant (face \& fingerprint vectors), InsightFace \texttt{buffalo\_l}, CLIP-ViT-L/14 + EfficientNet-B4 (deepfake screening)}/blue!40,
+  {Cryptographic core}/{SHA-3, BLAKE2b, Ed25519, Schnorr/MODP — the PHANTOM protocol (\S\ref{sec:phantom})}/blue!50
+}{
+  \node[tier, fill=\col, yshift=-\i*0.78cm] at (0,0) {\textbf{\name.} \desc};
+}
+\end{tikzpicture}
+\caption{Technology stack, top (user-facing) to bottom (cryptographic
+foundation). Each tier only depends on the contract exposed by the tier
+below it.}
+\label{fig:stack}
+\end{figure}
+
+\textbf{Frontend.} A React~18 + TypeScript + Vite + Tailwind single-page
+application. Owners see pending gate and consent requests, their registered
+originals, and case history, and approve or block requests from a signed
+e-mail link or the in-app dashboard — no separate mobile app is required
+because the Allow/Block link itself carries a signed, one-time token.
+
+\textbf{API layer.} Python + FastAPI~\cite{fastapi}, chosen for its async request handling
+(useful for the frame-sampling and hashing work the gates perform
+per-request) and automatic OpenAPI schema generation, which is what makes
+the AI-Use Gate (\S\ref{sec:gates}) straightforward for a third-party tool
+vendor to integrate against without bespoke documentation.
+
+\textbf{Data layer.} SQLAlchemy models over SQLite in development, with no
+code change required to point the same models at PostgreSQL in production —
+users, cases, \texttt{UsageRequest}, \texttt{AIUseRequest}, and an
+append-only audit log all live here.
+
+\textbf{Vector / ML layer.} Qdrant~\cite{qdrant} stores two kinds of embedding: 512-D
+face templates (InsightFace's~\cite{insightface} \texttt{buffalo\_l}) for the Likeness Consent
+API, and perceptual-hash fingerprints for the Publish and AI-Use gates.
+Deepfake screening uses two openly published Hugging Face models selected
+by availability and accuracy: a CLIP-ViT-L/14-based classifier (reported
+94.26\% AUROC on FaceForensics++ per its model card) as the primary
+detector, falling back to a lightweight EfficientNet-B4 classifier
+(72\,MB) when the larger model is unavailable. A separate CLIP
+(\texttt{openai/clip-vit-base-patch32}) cosine-similarity check filters
+perceptual-hash false positives by requiring semantic agreement above a
+configurable threshold.
+
+\textbf{Cryptographic core.} The invisible watermark is a DWT-DCT-SVD
+scheme measured at $\approx$38\,dB PSNR (visually imperceptible) that
+survives JPEG re-compression and platform-style downscaling to
+720–1080\,px, with an optional drop-in upgrade to Adobe's TrustMark neural
+watermark for resistance to AI regeneration attacks. An optional
+"anti-AI cloak," a direct application of the PhotoGuard encoder
+attack~\cite{salman2023photoguard}, perturbs a photo with a bounded
+$L_\infty$ projected-gradient-descent signal so that diffusion-model image
+editors built on the targeted encoder family produce degraded output. The
+remaining primitives (SHA-3, BLAKE2b, Schnorr, Ed25519) are detailed per
+layer in \S\ref{sec:phantom}.
+
+\section{Implementation}
+\label{sec:impl}
+
+The five tiers of \S\ref{sec:stack} are deployed as two processes: the
+FastAPI application (serving both the REST API and, via the same process,
+the closed-loop agent as a background task) and the Qdrant store, which can
+run embedded in-process for a single-server deployment or as a separate
+server for horizontal scaling. The frontend is a static build served
+independently (a CDN in production, Vite's dev server locally), so a
+platform integrating the AI-Use Gate never touches the frontend at all —
+only the REST contract in \S\ref{sec:gates} is a public surface.
+
+\section{Evaluation}
+\label{sec:eval}
+
+Every number in this section was measured by actually running the system
+described above — the real FastAPI application, the real PHANTOM code,
+the real agent — not estimated or taken from a related paper. We report
+exactly what we measured, on exactly the hardware we measured it on, and
+say plainly where this evaluation is thin. It is a first, honest
+measurement pass, not the formal red-team study we still list in
+\S\ref{sec:future-work} and have not yet replaced.
+
+\textbf{Setup.} All numbers below are from the system's own Docker Compose
+stack (API, Celery worker, PostgreSQL, Qdrant, Redis) running on one
+developer laptop: a 14-thread Intel Core Ultra 7 255U, CPU-only inference
+(\texttt{onnxruntime} reports only \texttt{CPUExecutionProvider} available —
+no CUDA, no GPU acceleration anywhere in this run). The test clip is a
+single 5-second, 1280$\times$720, 30\,fps, 35.7\,MB H.264 video
+(\texttt{sample\_reel.mp4}) together with an AI-modified re-upload of the
+same clip the project already carries as a fixture
+(\texttt{sample\_reel\_ai\_modified.mp4}). This is one machine and one clip,
+not a benchmark suite across hardware tiers or content types; we say so
+explicitly rather than implying otherwise.
+
+\begin{table}[t]
+\centering
+\caption{Measured, not estimated: latency and footprint on the setup above.
+Repeated-run rows report mean $\pm$ one standard deviation.}
+\label{tab:eval}
+\footnotesize
+\begin{tabular}{p{3.5cm}p{2.8cm}p{1.1cm}}
+\toprule
+\textbf{Measurement} & \textbf{Result} & \textbf{Runs} \\
+\midrule
+End-to-end \texttt{/protect} (HTTP, full pipeline) & $47.99 \pm 1.96$\,s & $n{=}5$ \\
+PHANTOM L1 ContentDNA (in-process) & $112.2 \pm 12.3$\,ms & $n{=}8$ \\
+PHANTOM L2 Perceptual hash (in-process) & $371.8 \pm 46.8$\,ms & $n{=}8$ \\
+PHANTOM L3 Temporal Merkle seal (in-process) & $3853.2 \pm 401.1$\,ms & $n{=}8$ \\
+Full 7-layer PHANTOM (in-process) & $4442.2 \pm 393.9$\,ms & $n{=}8$ \\
+Certificate manifest (JSON) & 6374 bytes & -- \\
+Hybrid Ed25519+ML-DSA-65 signature & 6048 base64 chars & -- \\
+\texttt{/verify}, untouched original & 10.81\,s & $n{=}1$ \\
+\texttt{/verify}, AI-modified re-upload & 4.29\,s & $n{=}1$ \\
+Agent rules-tier \texttt{decide()} & $1.4 \pm 1.2$\,\textmu s & $n{=}200$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Where the end-to-end latency actually goes.} Table~\ref{tab:eval}
+separates the full \texttt{/protect} call ($\approx$48\,s) from the PHANTOM
+protocol alone ($\approx$4.4\,s in-process). The gap is upstream video work
+— watermark embedding, keyframe extraction, face detection, and
+fingerprint registration against Qdrant — not the seven-layer provenance
+protocol itself, which this measurement shows completing in well under
+5 seconds on unaccelerated CPU. Within PHANTOM, Layer 3 (the temporal
+Merkle seal, which hashes every sampled video frame) dominates the
+protocol's own cost; Layers 1 and 2 together are under half a second.
+This is useful precisely because it is a real decomposition, not a design
+estimate: a reader optimizing this system knows where the time actually
+goes.
+
+\textbf{The hybrid signature's real cost.} The 6048-character combined
+signature is a directly measured consequence of the post-quantum hedge
+described in \S\ref{sec:phantom}: an ML-DSA-65 signature is intrinsically
+far larger than a bare Ed25519 signature (64 bytes), so a certificate
+carrying both is non-trivially larger than a classical-only design would
+be. We had not previously quantified this trade-off; here it is, measured.
+
+\textbf{A labeled robustness battery, not yet a formal red-team study.}
+We protected one source clip, downloaded the real watermarked output the
+system returns to an owner, generated 12 labeled attack variants of it with
+\texttt{ffmpeg} (Table~\ref{tab:robustness}, each a single, specific,
+reproducible transform — not a range of severities), and added the
+project's own AI-modified re-upload fixture and the untouched protected
+file as two further positive cases, for 14 positive trials total. We also
+ran 3 unrelated real videos that were never registered as negative
+controls. Every call went through the real, public, unauthenticated
+\texttt{/verify} endpoint — nothing here is simulated.
+
+\begin{table}[t]
+\centering
+\caption{Detection outcome per attack, one source clip, real \texttt{/verify}
+calls. All 14 positive cases were caught; all 3 negatives were correctly
+rejected.}
+\label{tab:robustness}
+\footnotesize
+\begin{tabular}{p{2.6cm}p{1.0cm}p{2.0cm}p{1.0cm}}
+\toprule
+\textbf{Case} & \textbf{Caught} & \textbf{Caught by} & \textbf{Time} \\
+\midrule
+Recompress (300kb/s) & yes & fingerprint & 3.2\,s \\
+Downscale to 360p & yes & fingerprint & 3.3\,s \\
+Downscale to 480p & yes & watermark & 2.9\,s \\
+Crop 10\% border & yes & fingerprint & 4.0\,s \\
+Horizontal flip & yes & fingerprint & 5.3\,s \\
+Gaussian blur & yes & fingerprint & 3.8\,s \\
+Added noise & yes & fingerprint & 13.8\,s \\
+Grayscale & yes & fingerprint & 5.1\,s \\
+Rotate 2\textdegree & yes & fingerprint & 4.9\,s \\
+Color grade shift & yes & fingerprint & 5.8\,s \\
+Combined repost\footnotemark & yes & fingerprint & 2.7\,s \\
+Speed 1.05$\times$ & yes & watermark & 5.2\,s \\
+AI-modified fixture & yes & fingerprint & 3.4\,s \\
+Untouched protected file & yes & watermark & 6.1\,s \\
+\midrule
+Unrelated video 1 & \textbf{no} & -- & 2.7\,s \\
+Unrelated video 2 & \textbf{no} & -- & 2.8\,s \\
+Unrelated video 3 & \textbf{no} & -- & 3.2\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+\footnotetext{Crop 5\% + downscale to 360p + heavy recompression together, approximating a realistic platform repost pipeline.}
+
+\textbf{Result: 14/14 positive cases detected (100\% recall on this battery),
+0/3 false positives.} Only the mild downscale and the speed change left the
+watermark payload intact enough for Layer 1 to decode it directly; every
+other attack — including a 10\% crop, a horizontal flip, added noise, and a
+full combined-repost simulation — destroyed the watermark but was still
+caught by Layer 2's perceptual-hash fingerprint, matching the paper's own
+"layers back each other up" claim with an actual measurement instead of
+just an assertion. We say plainly what this is \emph{not}: one source clip,
+one severity per attack, no adaptive or attacker-optimized attacks
+(a real StirMark run tries many severities and combinations per attack;
+a generative-regeneration attack re-renders the whole image through a
+diffusion model rather than applying a classical signal transform), and
+3 negative controls is not a large-scale false-positive study. A
+100\% result on $n{=}14$ is a real, reproducible, encouraging first
+measurement — not evidence that the system is unbeatable. The heavier,
+adversarially-optimized, multi-clip version of this test is what
+\S\ref{sec:future-work} still lists as outstanding.
+
+\textbf{Agent cost.} The deterministic rules-tier decision in
+\S\ref{sec:brain-tiers} completes in about 1.4 microseconds, confirming
+in measured terms that the zero-external-dependency fallback tier is,
+in practice, free next to any network call to an LLM provider.
+
+\textbf{Agent cost.} The deterministic rules-tier decision in
+\S\ref{sec:brain-tiers} completes in about 1.4 microseconds, confirming
+in measured terms that the zero-external-dependency fallback tier is,
+in practice, free next to any network call to an LLM provider.
+
+\section{Security Analysis and Limitations}
+\label{sec:limits}
+
+We report limitations as plainly as we report capabilities, because a
+provenance system that overstates its guarantees is worse than one that is
+silent about them. Table~\ref{tab:drawbacks} gives the quick-reference
+version; the itemized discussion below gives the reasoning behind each row.
+
+\begin{table}[t]
+\centering
+\caption{Drawbacks at a glance}
+\label{tab:drawbacks}
+\footnotesize
+\begin{tabular}{p{2.3cm}p{2.3cm}p{2cm}}
+\toprule
+\textbf{Drawback} & \textbf{Root cause} & \textbf{Mitigation path} \\
+\midrule
+Watermark removable & Heavy crop/downscale/re-render destroys pixel payload & ContentDNA + perceptual hash back it up; certificate remains regardless \\
+Cloak is encoder-specific & Built against Stable Diffusion's VAE family & Extend to other encoder families as they publish architectures \\
+ZK proof (Layer 5) not post-quantum & Schnorr over classical MODP, breakable by Shor's algorithm & Signature layer (6) already migrated to a hybrid (below); ZK layer migration remains future work (\S\ref{sec:future-work}) \\
+No defense vs.\ non-cooperation & Gates depend on the caller actually checking & Cooperative-enforcement model (\S\ref{sec:threat}); legal recourse for non-compliant actors \\
+Local Guard is procedural, not physical & An automated process with the same OS privileges as this application could, in principle, read its memory or disk directly & Explicit in \S\ref{sec:localguard}; the pitch claims no vendor can make literally, we don't make either \\
+No independent, adaptive red-team evaluation yet & We measured latency, footprint, and a 14-case/12-attack-type robustness battery on one clip (\S\ref{sec:eval}, 100\% recall, 0\% FPR), but not a large multi-clip corpus or adaptive attacks & Larger-scale, adversarially-optimized study listed in \S\ref{sec:future-work} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{The watermark is evidence, not a lock.} Heavy cropping,
+  aggressive downscaling below $\sim$480\,px, or a full generative
+  re-render can destroy the embedded payload. The perceptual-hash and
+  ContentDNA layers back it up for many of these cases, but a sufficiently
+  aggressive transformation defeats all pixel-domain layers simultaneously;
+  only the registration certificate and legal record then remain.
+  \item \textbf{The anti-AI cloak is encoder-specific.} It was built
+  against Stable Diffusion's VAE family and will not meaningfully degrade
+  edits from closed models with different encoders (e.g.\ proprietary
+  diffusion or autoregressive image models). It also has no video variant
+  yet.
+  \item \textbf{The ZK layer specifically is still not post-quantum.}
+  Layer 5's Schnorr commitment over a classical MODP group is efficiently
+  broken by Shor's algorithm on a sufficiently large quantum computer. We
+  have migrated Layer 6 (the signature) to a hybrid classical/post-quantum
+  scheme (\S\ref{sec:phantom}), but the zero-knowledge ownership proof is a
+  different primitive with a different migration path (a lattice- or
+  hash-based ZK scheme), which remains future work. We call out the ZK
+  layer's status explicitly in the generated certificate's own metadata.
+  \item \textbf{Cooperative enforcement, not a technical guarantee against
+  non-cooperation.} Every gate in \S\ref{sec:gates} depends on the calling
+  platform or AI tool actually making the API call. A deliberately
+  non-compliant actor who skips the check entirely is not stopped by
+  cryptography; they are, however, left without a plausible "we didn't
+  know" defense, since the certificate and the gate's existence are
+  independently verifiable.
+  \item \textbf{Local Guard enforces procedurally, not physically.} The
+  approval gate in \S\ref{sec:localguard} stops a caller going through this
+  application's own API; it does not and cannot stop a process with the
+  same operating-system privileges as the application from reading its
+  memory or its database files directly, nor does any software-only
+  mechanism we know of. We built Local Guard to be honest about this from
+  the start, specifically because the natural way to pitch it — "hardware-
+  level, no AI can get in" — overstates what any application can deliver;
+  the real guarantee is that every access through this application's own
+  code is auditable and requires a human decision, not that the data is
+  physically unreachable.
+  \item \textbf{No independent, adaptive red-team evaluation yet.} The
+  accuracy figures we cite for deepfake detection are third-party,
+  published model-card numbers for the underlying open models, not
+  numbers we measured ourselves on an independent benchmark. We did run a
+  real, end-to-end robustness battery of our own — 12 distinct attack
+  types plus the project's own AI-modified fixture, against one
+  protected clip, through the live \texttt{/verify} endpoint, with true
+  negative controls (\S\ref{sec:eval}: 14/14 caught, 0/3 false positives)
+  — which is a genuine first measurement, not a placeholder. It is still
+  not the same thing as a formal adversarial study at dataset scale:
+  one source clip, one severity per attack, no adaptive or
+  attacker-optimized attacks (print-scan, multi-pass generative
+  re-rendering through a diffusion model, or an attacker who has seen our
+  matching pipeline and designs specifically against it), and three
+  negative controls rather than a large corpus for a statistically
+  meaningful false-positive rate. We treat that larger, adaptive study as
+  the single most important piece of future work before any dataset-scale
+  accuracy claim about the \emph{assembled system} — beyond the one clip
+  and twelve attacks we did measure — should be taken as validated.
+\end{itemize}
+
+\section{Relation to Copyright Law}
+\label{sec:copyright}
+
+Table~\ref{tab:copyright} summarizes how LikenessGuard's technical controls
+relate to, and deliberately do not replace, statutory copyright protection.
+
+\begin{table}[t]
+\centering
+\caption{Statutory copyright vs.\ LikenessGuard's technical layer}
+\label{tab:copyright}
+\footnotesize
+\begin{tabular}{p{1.55cm}p{2.9cm}p{3.1cm}}
+\toprule
+\textbf{Property} & \textbf{Copyright (statutory)} & \textbf{LikenessGuard} \\
+\midrule
+Acquisition & Automatic on creation, no registration needed & Requires an explicit protect step; produces a certificate at that moment \\
+Proof of priority & Metadata, platform timestamps, witness testimony — disputable & Hybrid Ed25519 + ML-DSA-65-signed, Merkle-rooted, offline-verifiable certificate \\
+Enforcement timing & Reactive: takedown after publication/distribution & Preventive: AI-use gate blocks \emph{before} processing \\
+Jurisdiction & Varies by country; enforcement requires legal action & Technical check is jurisdiction-agnostic; legal remedy still required against non-cooperating actors \\
+Derivative/AI-edit detection & "Substantial similarity" is a legal, often contested, test & Perceptual hash + CLIP semantic match flag edited regions automatically \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+LikenessGuard does not create a new legal right; the certificate it
+produces is designed to be strong \emph{supporting evidence} for the
+copyright and likeness claims an owner already has, and the consent gate is
+designed to make voluntary compliance by platforms and AI vendors
+operationally trivial, not to replace the courts for the actors who refuse
+to comply.
+
+\section{Future Work}
+\label{sec:future-work}
+
+Five directions follow directly from \S\ref{sec:limits}: (1) replace the
+Schnorr/MODP zero-knowledge layer (Layer 5) with a post-quantum ZK scheme —
+the signature layer's migration (\S\ref{sec:phantom}) is done, this one
+is not; (2) anchor the MerkleChain root to a public blockchain rather than
+a self-attested record; (3) extend the single-clip, 12-attack robustness
+battery of \S\ref{sec:eval} into a formal, adaptive red-team evaluation —
+a multi-clip, multi-content-type corpus large enough for a statistically
+meaningful false-positive rate, several severities per attack rather than
+one, generative-regeneration attacks (diffusion re-rendering) on both the
+watermark and the anti-AI cloak, and a controlled user study measuring how
+often real owners actually respond to a gate notification within its
+timeout window; (4) standardize
+the AI-use gate's request/response schema so that it can be proposed as an
+extension to existing provenance efforts such as C2PA, rather than
+remaining a LikenessGuard-specific contract; and (5) extend Local Guard
+(\S\ref{sec:localguard}) from a standalone, testable primitive into the
+closed-loop agent's actual data-access paths — deciding, resource by
+resource, which of the agent's existing reads should require a live
+approval versus which are safe to leave automatic — and evaluating what a
+privileged-local-attacker threat model would require beyond the
+application layer (OS-level sandboxing, a hardware security module for the
+decryption keys themselves) to make the "no AI can enter" pitch closer to
+literally true rather than only procedurally true.
+
+\section{Conclusion}
+
+LikenessGuard demonstrates that the gap between "I own this" and "an AI
+tool actually asked me before using it" can be closed with existing,
+well-understood cryptographic primitives (SHA-3, BLAKE2, Merkle trees,
+Schnorr commitments, a hybrid Ed25519/ML-DSA-65 signature) combined with a
+simple, enforceable API contract, a closed-loop agent — now orchestrated
+through an explicit, observable LangGraph pipeline rather than an opaque
+prompt-and-parse call — that keeps the system from silently decaying, and
+Local Guard, which carries the same consent-first principle from published
+content to an owner's own stored data without overstating it as a hardware
+guarantee it cannot be. The design is honest about what it cannot guarantee
+against a non-cooperating adversary or a privileged local attacker, and
+positions itself explicitly as a technical complement to copyright law
+rather than a replacement for it. We believe the "ask before you act"
+pattern that recurs across the AI-use gate, the likeness consent API, and
+Local Guard — block, ask, wait with a safe default, proceed only on
+explicit consent — generalizes beyond this implementation and is worth
+standardizing, both as a content-provenance contract across the AI tooling
+ecosystem and as a general pattern for how autonomous agents should touch
+data a human has not explicitly handed them.
+
+\videoqr{\vidDemo}{a full end-to-end live demo: protect, detect, gate, and the owner's Allow/Block}
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
